@@ -51,6 +51,9 @@ The engine links the TV's own SDL2. Functions that old TVs' SDL2 lacks are loade
 
 ## What the patch changes
 
+For a file-by-file walkthrough of the whole port, see [PORTING.md](PORTING.md).
+
+
 All changes are inside `#ifdef WEBOS_TV`, except one GLSL ES 1.00 fix in the GL2 renderer that also helps other GLES 2 devices.
 
 - OpenArena as the base game (`baseoa`), protocol 71, dpmaster as the master server
