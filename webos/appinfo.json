@@ -1,0 +1,11 @@
+{
+  "id": "com.tk.openarena",
+  "version": "0.1.0",
+  "vendor": "OpenArena webOS port",
+  "type": "native",
+  "main": "openarena",
+  "title": "OpenArena",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "iconColor": "#1a1208"
+}

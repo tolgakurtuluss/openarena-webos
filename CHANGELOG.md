@@ -1,0 +1,18 @@
+# Changelog
+
+## 0.1.0
+
+First build of OpenArena for LG webOS TVs.
+
+- ioquake3 engine for 32-bit ARM TVs, drawing with OpenGL ES (GLES 2 and 3 both work).
+- OpenArena 0.8.8 game data inside the package, unchanged, so you can join pure online servers.
+- TV remote: Back works like Escape (opens the menu in a match, goes back in menus).
+- Gamepad works out of the box: left stick moves, right stick turns, right trigger fires. In menus the d-pad or left stick moves and A picks, B goes back, Start opens the menu.
+- LG's built-in virtual pads are skipped, so a real gamepad is used.
+- The on-screen keyboard only opens for the console and chat.
+- Server list uses OpenArena's master server (dpmaster) and protocol 71.
+- Lighter TV defaults: normal and specular mapping off, smaller memory use.
+- Settings, downloads and logs go to the app's own home folder (`OpenArena/` there), with `stdout.log` and `baseoa/qconsole.log` for bug reports.
+- Load check against 14 webOS firmwares (1.2 to 11).
+
+Not yet tried on a real TV.

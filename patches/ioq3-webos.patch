@@ -1,0 +1,548 @@
+diff --git a/code/qcommon/common.c b/code/qcommon/common.c
+index d97312c..dcc91bc 100644
+--- a/code/qcommon/common.c
++++ b/code/qcommon/common.c
+@@ -37,9 +37,16 @@ int demo_protocols[] =
+ #define MAX_NUM_ARGVS	50
+ 
+ #define MIN_DEDICATED_COMHUNKMEGS 1
++#ifdef WEBOS_TV
++// TVs have little free memory; an OpenArena map uses about 30 MB of hunk
++#define DEF_COMHUNKMEGS 	80
++#define MIN_COMHUNKMEGS		48
++#define DEF_COMZONEMEGS		24
++#else
+ #define DEF_COMHUNKMEGS 	128
+ #define MIN_COMHUNKMEGS		DEF_COMHUNKMEGS
+ #define DEF_COMZONEMEGS		48
++#endif
+ #define DEF_COMHUNKMEGS_S	XSTRING(DEF_COMHUNKMEGS)
+ #define DEF_COMZONEMEGS_S	XSTRING(DEF_COMZONEMEGS)
+ 
+@@ -2370,6 +2377,12 @@ For controlling environment variables
+ void Com_ExecuteCfg(void)
+ {
+ 	Cbuf_ExecuteText(EXEC_NOW, "exec default.cfg\n");
++#ifdef WEBOS_TV
++	// gamepad bindings, after default.cfg's unbindall has run;
++	// the saved config comes after and wins
++	Cbuf_Execute();
++	Cbuf_ExecuteText(EXEC_NOW, "exec webos.cfg\n");
++#endif
+ 	Cbuf_Execute(); // Always execute after exec to prevent text buffer overflowing
+ 
+ 	if(!Com_SafeMode())
+@@ -2706,7 +2719,12 @@ void Com_Init( char *commandLine ) {
+ 	CL_InitKeyCommands();
+ 
+ 	com_standalone = Cvar_Get("com_standalone", "0", CVAR_ROM);
++#ifdef WEBOS_TV
++	// OpenArena's data; BASEGAME stays baseq3 so the engine runs it as a standalone game
++	com_basegame = Cvar_Get("com_basegame", "baseoa", CVAR_INIT);
++#else
+ 	com_basegame = Cvar_Get("com_basegame", BASEGAME, CVAR_INIT);
++#endif
+ 	com_homepath = Cvar_Get("com_homepath", "", CVAR_INIT|CVAR_PROTECTED);
+ 
+ 	FS_InitFilesystem ();
+@@ -2761,7 +2779,12 @@ void Com_Init( char *commandLine ) {
+ #endif
+ 	com_blood = Cvar_Get ("com_blood", "1", CVAR_ARCHIVE);
+ 
++#ifdef WEBOS_TV
++	// there is no console on the TV: keep qconsole.log for bug reports
++	com_logfile = Cvar_Get ("logfile", "2", CVAR_TEMP );
++#else
+ 	com_logfile = Cvar_Get ("logfile", "0", CVAR_TEMP );
++#endif
+ 
+ 	com_timescale = Cvar_Get ("timescale", "1", CVAR_CHEAT | CVAR_SYSTEMINFO );
+ 	com_fixedtime = Cvar_Get ("fixedtime", "0", CVAR_CHEAT);
+@@ -2796,7 +2819,12 @@ void Com_Init( char *commandLine ) {
+ 	com_gamename = Cvar_Get("com_gamename", GAMENAME_FOR_MASTER, CVAR_SERVERINFO | CVAR_INIT);
+ 	com_protocol = Cvar_Get("com_protocol", va("%i", PROTOCOL_VERSION), CVAR_SERVERINFO | CVAR_INIT);
+ #ifdef LEGACY_PROTOCOL
++#ifdef WEBOS_TV
++	// OpenArena servers use protocol 71; the menus ask the master server for "protocol"
++	com_legacyprotocol = Cvar_Get("com_legacyprotocol", "0", CVAR_INIT);
++#else
+ 	com_legacyprotocol = Cvar_Get("com_legacyprotocol", va("%i", PROTOCOL_LEGACY_VERSION), CVAR_INIT);
++#endif
+ 
+ 	// Keep for compatibility with old mods / mods that haven't updated yet.
+ 	if(com_legacyprotocol->integer > 0)
+diff --git a/code/qcommon/q_shared.h b/code/qcommon/q_shared.h
+index 1877a42..07b9c7e 100644
+--- a/code/qcommon/q_shared.h
++++ b/code/qcommon/q_shared.h
+@@ -54,6 +54,19 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+   #define CONFIG_PREFIX			"q3config"
+ #endif
+ 
++#ifdef WEBOS_TV
++  // OpenArena on LG webOS TVs: names and folders (the game folder is set in common.c)
++  #undef CLIENT_WINDOW_TITLE
++  #define CLIENT_WINDOW_TITLE		"OpenArena"
++  #undef CLIENT_WINDOW_MIN_TITLE
++  #define CLIENT_WINDOW_MIN_TITLE	"OpenArena"
++  #undef HOMEPATH_NAME_UNIX_LEGACY
++  #define HOMEPATH_NAME_UNIX_LEGACY	".openarena"
++  #undef HOMEPATH_NAME
++  #define HOMEPATH_NAME				"OpenArena"
++  #undef PROTOCOL_HANDLER
++#endif
++
+ // Heartbeat for dpmaster protocol. You shouldn't change this unless you know what you're doing
+ #define HEARTBEAT_FOR_MASTER		"DarkPlaces"
+ 
+diff --git a/code/qcommon/qcommon.h b/code/qcommon/qcommon.h
+index 1d9b61a..7ddf418 100644
+--- a/code/qcommon/qcommon.h
++++ b/code/qcommon/qcommon.h
+@@ -256,6 +256,10 @@ extern int demo_protocols[];
+ #define	UPDATE_SERVER_NAME	"update.quake3arena.com"
+ #endif
+ // override on command line, config files etc.
++#if defined(WEBOS_TV) && !defined(MASTER_SERVER_NAME)
++// OpenArena servers are listed on dpmaster
++#define MASTER_SERVER_NAME	"dpmaster.deathmask.net"
++#endif
+ #ifndef MASTER_SERVER_NAME
+ #define MASTER_SERVER_NAME	"master.quake3arena.com"
+ #endif
+diff --git a/code/renderergl2/tr_glsl.c b/code/renderergl2/tr_glsl.c
+index 27271f0..fa7879f 100644
+--- a/code/renderergl2/tr_glsl.c
++++ b/code/renderergl2/tr_glsl.c
+@@ -302,7 +302,9 @@ static void GLSL_GetShaderHeader( GLenum shaderType, const GLchar *extra, char *
+ 
+ 			if (glRefConfig.shadowSamplers)
+ 			{
+-				Q_strcat(dest, size, "precision mediump sampler2DShadow;\n");
++				// GLSL ES 1.00 has no default precision statement for sampler2DShadow
++				// (Mesa and other strict compilers reject it), so each declaration gets one
++				Q_strcat(dest, size, "#define sampler2DShadow mediump sampler2DShadow\n");
+ 				Q_strcat(dest, size, "#define shadow2D(a,b) shadow2DEXT(a,b)\n");
+ 			}
+ 		}
+diff --git a/code/renderergl2/tr_init.c b/code/renderergl2/tr_init.c
+index 5389d09..91caff9 100644
+--- a/code/renderergl2/tr_init.c
++++ b/code/renderergl2/tr_init.c
+@@ -1300,8 +1300,14 @@ void R_Register( void )
+ 	r_depthPrepass = ri.Cvar_Get( "r_depthPrepass", "1", CVAR_ARCHIVE );
+ 	r_ssao = ri.Cvar_Get( "r_ssao", "0", CVAR_LATCH | CVAR_ARCHIVE );
+ 
++#ifdef WEBOS_TV
++	// OpenArena has no normal or specular maps, and these shaders cost a lot on TV GPUs
++	r_normalMapping = ri.Cvar_Get( "r_normalMapping", "0", CVAR_ARCHIVE | CVAR_LATCH );
++	r_specularMapping = ri.Cvar_Get( "r_specularMapping", "0", CVAR_ARCHIVE | CVAR_LATCH );
++#else
+ 	r_normalMapping = ri.Cvar_Get( "r_normalMapping", "1", CVAR_ARCHIVE | CVAR_LATCH );
+ 	r_specularMapping = ri.Cvar_Get( "r_specularMapping", "1", CVAR_ARCHIVE | CVAR_LATCH );
++#endif
+ 	r_deluxeMapping = ri.Cvar_Get( "r_deluxeMapping", "1", CVAR_ARCHIVE | CVAR_LATCH );
+ 	r_parallaxMapping = ri.Cvar_Get( "r_parallaxMapping", "0", CVAR_ARCHIVE | CVAR_LATCH );
+ 	r_parallaxMapOffset = ri.Cvar_Get( "r_parallaxMapOffset", "0", CVAR_ARCHIVE | CVAR_LATCH );
+diff --git a/code/sdl/sdl_glimp.c b/code/sdl/sdl_glimp.c
+index d5c38f6..9745f82 100644
+--- a/code/sdl/sdl_glimp.c
++++ b/code/sdl/sdl_glimp.c
+@@ -35,6 +35,12 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+ #include "../sys/sys_local.h"
+ #include "sdl_icon.h"
+ 
++#ifdef WEBOS_TV
++// The TV's own libSDL2 is used; webOS 1.x ships SDL 2.0.0, which lacks this.
++// It reads as NULL there and is skipped (the attributes start at their defaults).
++#pragma weak SDL_GL_ResetAttributes
++#endif
++
+ typedef enum
+ {
+ 	RSERR_OK,
+@@ -537,6 +543,9 @@ static int GLimp_SetMode(int mode, qboolean fullscreen, qboolean noborder, qbool
+ 		int profileMask;
+ 		qboolean preferOpenGLES;
+ 
++#ifdef WEBOS_TV
++		if ( SDL_GL_ResetAttributes )
++#endif
+ 		SDL_GL_ResetAttributes();
+ 		SDL_GL_GetAttribute( SDL_GL_CONTEXT_PROFILE_MASK, &profileMask );
+ 
+@@ -1083,7 +1092,12 @@ void GLimp_Init( qboolean fixedFunction )
+ 	r_sdlDriver = ri.Cvar_Get( "r_sdlDriver", "", CVAR_ROM );
+ 	r_allowResize = ri.Cvar_Get( "r_allowResize", "0", CVAR_ARCHIVE | CVAR_LATCH );
+ 	r_centerWindow = ri.Cvar_Get( "r_centerWindow", "0", CVAR_ARCHIVE | CVAR_LATCH );
++#ifdef WEBOS_TV
++	// webOS TVs only have OpenGL ES
++	r_preferOpenGLES = ri.Cvar_Get( "r_preferOpenGLES", "1", CVAR_ARCHIVE | CVAR_LATCH );
++#else
+ 	r_preferOpenGLES = ri.Cvar_Get( "r_preferOpenGLES", "-1", CVAR_ARCHIVE | CVAR_LATCH );
++#endif
+ 
+ 	if( ri.Cvar_VariableIntegerValue( "com_abnormalExit" ) )
+ 	{
+diff --git a/code/sdl/sdl_input.c b/code/sdl/sdl_input.c
+index dcc6bc5..8cb6e04 100644
+--- a/code/sdl/sdl_input.c
++++ b/code/sdl/sdl_input.c
+@@ -197,6 +197,12 @@ static keyNum_t IN_TranslateSDLToQ3Key( SDL_Keysym *keysym, qboolean down )
+ {
+ 	keyNum_t key = 0;
+ 
++#ifdef WEBOS_TV
++	// the remote's Back button (older webOS SDLs report it as AC_BACK)
++	if( keysym->scancode == 482 || keysym->scancode == SDL_SCANCODE_AC_BACK )
++		return K_ESCAPE;
++#endif
++
+ 	if( keysym->scancode >= SDL_SCANCODE_1 && keysym->scancode <= SDL_SCANCODE_0 )
+ 	{
+ 		// Always map the number keys as such even if they actually map
+@@ -451,6 +457,80 @@ struct
+ IN_InitJoystick
+ ===============
+ */
++#ifdef WEBOS_TV
++// LG's network input service and the remote can show up as gamepads with
++// these USB ids (9998:9998 and 9999:9999, which one depends on the webOS
++// release). With the default joystick setting the first real gamepad is used.
++static qboolean IN_WebosIsVirtualPad( int index )
++{
++	SDL_JoystickGUID guid = SDL_JoystickGetDeviceGUID( index );
++	// Linux joystick GUIDs carry the vendor id in bytes 4-5 and product id in 8-9
++	Uint16 vendor = (Uint16)( guid.data[4] | ( guid.data[5] << 8 ) );
++	Uint16 product = (Uint16)( guid.data[8] | ( guid.data[9] << 8 ) );
++	return ( vendor == 0x270E && product == 0x270E ) || ( vendor == 0x270F && product == 0x270F );
++}
++
++static int IN_WebosPickJoystick( int configured, int total )
++{
++	int i;
++	if( configured != 0 )
++		return configured;
++	for( i = 0; i < total; i++ )
++	{
++		if( !IN_WebosIsVirtualPad( i ) )
++			return i;
++	}
++	return 0;
++}
++
++// In menus the gamepad works like the arrow keys, Enter and Escape, since
++// OpenArena's menus only listen to the keyboard. Start always opens the menu.
++static int webosHeldKey[ SDL_CONTROLLER_BUTTON_MAX + SDL_CONTROLLER_AXIS_MAX * 2 ];
++
++static keyNum_t IN_WebosMenuKey( keyNum_t key )
++{
++	switch( key )
++	{
++		case K_PAD0_START:            return K_ESCAPE;
++		default:                      break;
++	}
++	if( !( Key_GetCatcher( ) & KEYCATCH_UI ) )
++		return key;
++	switch( key )
++	{
++		case K_PAD0_DPAD_UP:
++		case K_PAD0_LEFTSTICK_UP:     return K_UPARROW;
++		case K_PAD0_DPAD_DOWN:
++		case K_PAD0_LEFTSTICK_DOWN:   return K_DOWNARROW;
++		case K_PAD0_DPAD_LEFT:
++		case K_PAD0_LEFTSTICK_LEFT:   return K_LEFTARROW;
++		case K_PAD0_DPAD_RIGHT:
++		case K_PAD0_LEFTSTICK_RIGHT:  return K_RIGHTARROW;
++		case K_PAD0_A:                return K_ENTER;
++		case K_PAD0_B:
++		case K_PAD0_BACK:             return K_ESCAPE;
++		default:                      return key;
++	}
++}
++
++// Sends a gamepad key; the release goes to the same key as the press, even
++// if a menu opened or closed in between.
++static void IN_WebosQueuePadKey( int slot, keyNum_t key, qboolean down )
++{
++	if( down )
++	{
++		webosHeldKey[ slot ] = IN_WebosMenuKey( key );
++		Com_QueueEvent( in_eventTime, SE_KEY, webosHeldKey[ slot ], qtrue, 0, NULL );
++	}
++	else
++	{
++		keyNum_t held = webosHeldKey[ slot ] ? webosHeldKey[ slot ] : key;
++		webosHeldKey[ slot ] = 0;
++		Com_QueueEvent( in_eventTime, SE_KEY, held, qfalse, 0, NULL );
++	}
++}
++#endif
++
+ static void IN_InitJoystick( void )
+ {
+ 	int i = 0;
+@@ -518,6 +598,21 @@ static void IN_InitJoystick( void )
+ 	if( in_joystickNo->integer < 0 || in_joystickNo->integer >= total )
+ 		Cvar_Set( "in_joystickNo", "0" );
+ 
++#ifdef WEBOS_TV
++	in_joystickUseAnalog = Cvar_Get( "in_joystickUseAnalog", "1", CVAR_ARCHIVE );
++	memset( webosHeldKey, 0, sizeof( webosHeldKey ) );
++	{
++		int index = IN_WebosPickJoystick( in_joystickNo->integer, total );
++		Com_Printf( "Gamepad: using %d of %d (%s)\n", index, total, total > 0 ? SDL_JoystickNameForIndex( index ) : "none" );
++		stick = total > 0 ? SDL_JoystickOpen( index ) : NULL;
++		if( stick != NULL && SDL_IsGameController( index ) )
++			gamepad = SDL_GameControllerOpen( index );
++	}
++	if( stick == NULL ) {
++		Com_DPrintf( "No joystick opened: %s\n", SDL_GetError() );
++		return;
++	}
++#else
+ 	in_joystickUseAnalog = Cvar_Get( "in_joystickUseAnalog", "0", CVAR_ARCHIVE );
+ 
+ 	stick = SDL_JoystickOpen( in_joystickNo->integer );
+@@ -529,6 +624,7 @@ static void IN_InitJoystick( void )
+ 
+ 	if (SDL_IsGameController(in_joystickNo->integer))
+ 		gamepad = SDL_GameControllerOpen(in_joystickNo->integer);
++#endif
+ 
+ 	Com_DPrintf( "Joystick %d opened\n", in_joystickNo->integer );
+ 	Com_DPrintf( "Name:       %s\n", SDL_JoystickNameForIndex(in_joystickNo->integer) );
+@@ -702,7 +798,11 @@ static void IN_GamepadMove( void )
+ 		qboolean pressed = SDL_GameControllerGetButton(gamepad, sdlButton);
+ 		if (pressed != stick_state.buttons[i])
+ 		{
++#ifdef WEBOS_TV
++			IN_WebosQueuePadKey(i, IN_KeyFor(sdlButton), pressed);
++#else
+ 			Com_QueueEvent(in_eventTime, SE_KEY, IN_KeyFor(sdlButton), pressed, 0, NULL);
++#endif
+ 			stick_state.buttons[i] = pressed;
+ 		}
+ 	}
+@@ -741,7 +841,12 @@ static void IN_GamepadMove( void )
+ 			int negKey = negMap[i];
+ 			int posKey = posMap[i];
+ 
++#ifdef WEBOS_TV
++			// in menus the sticks send keys, so the left stick can move through menus
++			if (in_joystickUseAnalog->integer && !(Key_GetCatcher() & KEYCATCH_UI))
++#else
+ 			if (in_joystickUseAnalog->integer)
++#endif
+ 			{
+ 				int posAxis = 0, posSign = 0, negAxis = 0, negSign = 0;
+ 
+@@ -782,19 +887,35 @@ static void IN_GamepadMove( void )
+ 
+ 			// positive to negative/neutral -> keyup
+ 			if (!posAnalog && posKey && oldAxis > 0 && axis <= 0)
++#ifdef WEBOS_TV
++				IN_WebosQueuePadKey(SDL_CONTROLLER_BUTTON_MAX + i * 2 + 1, posKey, qfalse);
++#else
+ 				Com_QueueEvent(in_eventTime, SE_KEY, posKey, qfalse, 0, NULL);
++#endif
+ 
+ 			// negative to positive/neutral -> keyup
+ 			if (!negAnalog && negKey && oldAxis < 0 && axis >= 0)
++#ifdef WEBOS_TV
++				IN_WebosQueuePadKey(SDL_CONTROLLER_BUTTON_MAX + i * 2, negKey, qfalse);
++#else
+ 				Com_QueueEvent(in_eventTime, SE_KEY, negKey, qfalse, 0, NULL);
++#endif
+ 
+ 			// negative/neutral to positive -> keydown
+ 			if (!posAnalog && posKey && oldAxis <= 0 && axis > 0)
++#ifdef WEBOS_TV
++				IN_WebosQueuePadKey(SDL_CONTROLLER_BUTTON_MAX + i * 2 + 1, posKey, qtrue);
++#else
+ 				Com_QueueEvent(in_eventTime, SE_KEY, posKey, qtrue, 0, NULL);
++#endif
+ 
+ 			// positive/neutral to negative -> keydown
+ 			if (!negAnalog && negKey && oldAxis >= 0 && axis < 0)
++#ifdef WEBOS_TV
++				IN_WebosQueuePadKey(SDL_CONTROLLER_BUTTON_MAX + i * 2, negKey, qtrue);
++#else
+ 				Com_QueueEvent(in_eventTime, SE_KEY, negKey, qtrue, 0, NULL);
++#endif
+ 
+ 			stick_state.oldaaxes[i] = axis;
+ 		}
+@@ -1266,6 +1387,21 @@ void IN_Frame( void )
+ 	else
+ 		IN_ActivateMouse( cls.glconfig.isFullscreen );
+ 
++#ifdef WEBOS_TV
++	{
++		static int textInput = -1;
++		int wantText = ( Key_GetCatcher( ) & ( KEYCATCH_CONSOLE | KEYCATCH_MESSAGE ) ) ? 1 : 0;
++		if( wantText != textInput )
++		{
++			if( wantText )
++				SDL_StartTextInput( );
++			else
++				SDL_StopTextInput( );
++			textInput = wantText;
++		}
++	}
++#endif
++
+ 	IN_ProcessEvents( );
+ 
+ 	// Set event time for next frame to earliest possible time an event could happen
+@@ -1304,14 +1440,22 @@ void IN_Init( void *windowData )
+ 	in_mouse = Cvar_Get( "in_mouse", "1", CVAR_ARCHIVE );
+ 	in_nograb = Cvar_Get( "in_nograb", "0", CVAR_ARCHIVE );
+ 
++#ifdef WEBOS_TV
++	in_joystick = Cvar_Get( "in_joystick", "1", CVAR_ARCHIVE|CVAR_LATCH );
++#else
+ 	in_joystick = Cvar_Get( "in_joystick", "0", CVAR_ARCHIVE|CVAR_LATCH );
++#endif
+ 	in_joystickThreshold = Cvar_Get( "joy_threshold", "0.15", CVAR_ARCHIVE );
+ 
+ #if defined(PROTOCOL_HANDLER) && defined(__APPLE__)
+ 	SDL_EventState( SDL_DROPFILE, SDL_ENABLE );
+ #endif
+ 
++#ifndef WEBOS_TV
++	// on webOS text input opens the on-screen keyboard; IN_Frame turns it on
++	// only while the console or a chat line is open
+ 	SDL_StartTextInput( );
++#endif
+ 
+ 	mouseAvailable = ( in_mouse->value != 0 );
+ 	IN_DeactivateMouse( Cvar_VariableIntegerValue( "r_fullscreen" ) != 0 );
+diff --git a/code/sys/sys_local.h b/code/sys/sys_local.h
+index 168d7e6..51a1d92 100644
+--- a/code/sys/sys_local.h
++++ b/code/sys/sys_local.h
+@@ -33,7 +33,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+ // Require a minimum version of SDL
+ #define MINSDL_MAJOR 2
+ #define MINSDL_MINOR 0
+-#if SDL_VERSION_ATLEAST( 2, 0, 5 )
++#if SDL_VERSION_ATLEAST( 2, 0, 5 ) && !defined(WEBOS_TV)
+ #define MINSDL_PATCH 5
+ #else
+ #define MINSDL_PATCH 0
+diff --git a/code/sys/sys_main.c b/code/sys/sys_main.c
+index e3b63cb..f58c41c 100644
+--- a/code/sys/sys_main.c
++++ b/code/sys/sys_main.c
+@@ -782,6 +782,89 @@ void Sys_SigHandler( int signal )
+ main
+ =================
+ */
++#ifdef WEBOS_TV
++#include <unistd.h>
++
++// mkdir -p, then check that a file can be written there
++static qboolean Sys_WebosDirIsWritable( const char *dir )
++{
++	char tmp[ MAX_OSPATH ];
++	char probe[ MAX_OSPATH ];
++	char *p;
++	FILE *f;
++
++	Q_strncpyz( tmp, dir, sizeof( tmp ) );
++	for( p = tmp + 1; *p; p++ )
++	{
++		if( *p == '/' ) { *p = '\0'; mkdir( tmp, 0755 ); *p = '/'; }
++	}
++	if( mkdir( tmp, 0755 ) != 0 && errno != EEXIST )
++		return qfalse;
++	Com_sprintf( probe, sizeof( probe ), "%s/.write_test", dir );
++	f = fopen( probe, "w" );
++	if( !f )
++		return qfalse;
++	fclose( f );
++	unlink( probe );
++	return qtrue;
++}
++
++// webOS starts apps with HOME set to a private writable folder. Settings,
++// downloads and the log go there (in OpenArena/), or next to the program
++// when HOME can't be written.
++static char webosExeDir[ MAX_OSPATH ];
++
++static void Sys_WebosInit( const char *argv0 )
++{
++	static char base[ MAX_OSPATH ];
++	char logPath[ MAX_OSPATH ];
++	const char *home = getenv( "HOME" );
++	char *slash;
++	ssize_t len;
++
++	// the app folder holds the game data; find it from the running program
++	len = readlink( "/proc/self/exe", webosExeDir, sizeof( webosExeDir ) - 1 );
++	if( len > 0 )
++		webosExeDir[ len ] = ' ';
++	else
++		Q_strncpyz( webosExeDir, argv0, sizeof( webosExeDir ) );
++	slash = strrchr( webosExeDir, '/' );
++	if( slash )
++		*slash = ' ';
++	else
++		Q_strncpyz( webosExeDir, ".", sizeof( webosExeDir ) );
++
++	base[0] = ' ';
++	if( home && home[0] && Sys_WebosDirIsWritable( home ) )
++		Q_strncpyz( base, home, sizeof( base ) );
++	else
++	{
++		Com_sprintf( base, sizeof( base ), "%s/userdata", webosExeDir );
++		Sys_WebosDirIsWritable( base );
++	}
++
++	setenv( "XDG_CONFIG_HOME", base, 1 );
++	setenv( "XDG_DATA_HOME", base, 1 );
++	setenv( "XDG_STATE_HOME", base, 1 );
++
++	Com_sprintf( logPath, sizeof( logPath ), "%s/" HOMEPATH_NAME, base );
++	Sys_WebosDirIsWritable( logPath );
++	Com_sprintf( logPath, sizeof( logPath ), "%s/" HOMEPATH_NAME "/stdout.log", base );
++	if( freopen( logPath, "w", stdout ) != NULL )
++	{
++		setvbuf( stdout, NULL, _IOLBF, 0 );
++		dup2( fileno( stdout ), fileno( stderr ) );
++	}
++	printf( "OpenArena for webOS, app %s, home %s\n", webosExeDir, base );
++
++#ifndef DEDICATED
++	// the app handles the remote's Back button itself; hide the pointer after 5 s
++	SDL_SetHint( "SDL_WEBOS_ACCESS_POLICY_KEYS_BACK", "true" );
++	SDL_SetHint( "SDL_WEBOS_CURSOR_SLEEP_TIME", "5000" );
++#endif
++}
++#endif
++
+ int main( int argc, char **argv )
+ {
+ 	int   i;
+@@ -822,6 +905,10 @@ int main( int argc, char **argv )
+ 	}
+ #endif
+ 
++#ifdef WEBOS_TV
++	Sys_WebosInit( argv[0] );
++#endif
++
+ 	Sys_PlatformInit( );
+ 	Sys_SetMaxFileLimit( );
+ 
+@@ -836,6 +923,9 @@ int main( int argc, char **argv )
+ 
+ 	Sys_ParseArgs( argc, argv );
+ 	Sys_SetBinaryPath( Sys_Dirname( argv[ 0 ] ) );
++#ifdef WEBOS_TV
++	Sys_SetBinaryPath( webosExeDir );
++#endif
+ 	Sys_SetDefaultInstallPath( DEFAULT_BASEDIR );
+ 
+ 	// Concatenate the command line for passing to Com_Init
