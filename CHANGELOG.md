@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- Joining online servers works. On 0.1.0 every OpenArena 0.8.8 server stopped at "Awaiting gamestate" because the game sent protocol 0 to them; it now sends 71.
+- README has photos from a real TV.
+
+Tested on a TV: 0.1.0 runs on webOS 5 with menus, single player and the server list working. The 0.1.1 connection fix was tested on a PC against the official 0.8.8 server and a current ioquake3 server.
+
 ## 0.1.0
 
 First build of OpenArena for LG webOS TVs.

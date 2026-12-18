@@ -76,6 +76,7 @@ Almost every change sits inside `#ifdef WEBOS_TV`, so the same source still buil
 
 - `com_basegame` defaults to `baseoa`.
 - **Protocol 71**: `com_legacyprotocol` defaults to `0`, so the menu shows OpenArena's protocol (71) and not Quake 3's (68). Online OpenArena servers use 71.
+- **Joining 0.8.8 servers** (`code/client/cl_main.c`, added in 0.1.1): most public servers still run OpenArena 0.8.8. They answer `getchallenge` without a protocol number, so ioquake3 treats them as old Quake 3 servers and sends `com_legacyprotocol` in the connect request. With that set to `0`, the server got "protocol 0", refused it, and the client sat on "Awaiting gamestate". Now an old-style server gets 71 when `com_legacyprotocol` is `0`. Tested against the official OpenArena 0.8.8 dedicated server and a current ioquake3 server.
 - **Memory**: the "hunk" (big level memory) is 80 MB by default with a 48 MB minimum, and the "zone" (small allocations) is 24 MB. TVs have little free RAM.
 - **TV config**: after `default.cfg`, the engine runs `webos.cfg` with the gamepad bindings. A detail that took a test to find: `exec` puts text at the *front* of the command buffer, so without a `Cbuf_Execute()` in between, `default.cfg`'s `unbindall` would run after our bindings and wipe them.
 - `logfile 2`, so `qconsole.log` is written straight away for bug reports.

@@ -4,7 +4,20 @@
 
 The package holds the [ioquake3](https://github.com/ioquake/ioq3) engine built for the TV's 32-bit ARM chip and OpenGL ES, plus the unchanged OpenArena 0.8.8 game data, so nothing else is needed.
 
-> Status: first build (0.1.0). It runs on a PC with OpenGL ES 2 and 3 and the ARM build plays bot matches, but it has **not been tried on a real TV yet**.
+> Status: 0.1.1. Tested on a webOS 5 TV with a gamepad: menus, single player and the online server list work. 0.1.1 fixes joining online servers, which stopped at "Awaiting gamestate" in 0.1.0.
+
+## Screenshots
+
+Photos of a real LG TV running the game.
+
+| | |
+|---|---|
+| ![Main menu](docs/screenshots/main-menu.jpg) | ![In a single player match](docs/screenshots/in-game.jpg) |
+| Main menu | Single player match with a gamepad |
+| ![Online server list](docs/screenshots/server-list.jpg) | ![End of match podium](docs/screenshots/podium.jpg) |
+| Online server list (118 servers) | End of match podium |
+| ![Loading a map](docs/screenshots/loading.jpg) | |
+| Loading Mini Arena | |
 
 ## Install
 
@@ -62,6 +75,7 @@ All changes are inside `#ifdef WEBOS_TV`, except one GLSL ES 1.00 fix in the GL2
 - On-screen keyboard only for console and chat
 - Home folder, log file and SDL hints for webOS
 - Runs on SDL 2.0.0 (webOS 1)
+- Joins OpenArena 0.8.8 servers, which speak protocol 71 over the old Quake 3 connection format
 
 ## License
 

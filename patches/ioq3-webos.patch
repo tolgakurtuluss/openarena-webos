@@ -1,3 +1,21 @@
+diff --git a/code/client/cl_main.c b/code/client/cl_main.c
+index d8c8c66..97f9a7b 100644
+--- a/code/client/cl_main.c
++++ b/code/client/cl_main.c
+@@ -2421,7 +2421,13 @@ void CL_CheckForResend( void ) {
+ 			clc.compat = qtrue;
+ 
+ 		if(clc.compat)
++#ifdef WEBOS_TV
++			// OpenArena 0.8.8 servers speak protocol 71 over the old netchan
++			Info_SetValueForKey(info, "protocol", va("%i", com_legacyprotocol->integer > 0 ?
++				com_legacyprotocol->integer : com_protocol->integer));
++#else
+ 			Info_SetValueForKey(info, "protocol", va("%i", com_legacyprotocol->integer));
++#endif
+ 		else
+ #endif
+ 			Info_SetValueForKey(info, "protocol", va("%i", com_protocol->integer));
 diff --git a/code/qcommon/common.c b/code/qcommon/common.c
 index d97312c..dcc91bc 100644
 --- a/code/qcommon/common.c
