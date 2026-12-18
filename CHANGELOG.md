@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+- Joining online servers really works now. 0.1.1 still stopped at "Awaiting gamestate" on servers that run a current ioquake3 set up for OpenArena: they use the old Quake 3 connection format for protocol 71 and the TV used the newer one. The TV now uses the old format everywhere, like the OpenArena 0.8.8 client.
+- PC players on OpenArena 0.8.8 can join a game hosted on the TV.
+
+Tested on a PC across two separate networks against the official 0.8.8 server and a current ioquake3 server set up for OpenArena, plus the 0.8.8 PC client joining a TV-hosted game. Not yet tried on a real TV.
+
 ## 0.1.1
 
 - Joining online servers works. On 0.1.0 every OpenArena 0.8.8 server stopped at "Awaiting gamestate" because the game sent protocol 0 to them; it now sends 71.

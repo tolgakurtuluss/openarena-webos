@@ -4,7 +4,7 @@
 
 The package holds the [ioquake3](https://github.com/ioquake/ioq3) engine built for the TV's 32-bit ARM chip and OpenGL ES, plus the unchanged OpenArena 0.8.8 game data, so nothing else is needed.
 
-> Status: 0.1.1. Tested on a webOS 5 TV with a gamepad: menus, single player and the online server list work. 0.1.1 fixes joining online servers, which stopped at "Awaiting gamestate" in 0.1.0.
+> Status: 0.1.2. Tested on a webOS 5 TV with a gamepad: menus, single player and the online server list work. 0.1.2 fixes joining online servers, which stopped at "Awaiting gamestate" in 0.1.0 and 0.1.1.
 
 ## Screenshots
 
@@ -75,7 +75,7 @@ All changes are inside `#ifdef WEBOS_TV`, except one GLSL ES 1.00 fix in the GL2
 - On-screen keyboard only for console and chat
 - Home folder, log file and SDL hints for webOS
 - Runs on SDL 2.0.0 (webOS 1)
-- Joins OpenArena 0.8.8 servers, which speak protocol 71 over the old Quake 3 connection format
+- Speaks protocol 71 over the old Quake 3 connection format, like the OpenArena 0.8.8 client, so it joins every public OpenArena server and PC players can join a game hosted on the TV
 
 ## License
 

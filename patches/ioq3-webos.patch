@@ -17,7 +17,7 @@ index d8c8c66..97f9a7b 100644
  #endif
  			Info_SetValueForKey(info, "protocol", va("%i", com_protocol->integer));
 diff --git a/code/qcommon/common.c b/code/qcommon/common.c
-index d97312c..dcc91bc 100644
+index d97312c..fc91322 100644
 --- a/code/qcommon/common.c
 +++ b/code/qcommon/common.c
 @@ -37,9 +37,16 @@ int demo_protocols[] =
@@ -76,13 +76,16 @@ index d97312c..dcc91bc 100644
  
  	com_timescale = Cvar_Get ("timescale", "1", CVAR_CHEAT | CVAR_SYSTEMINFO );
  	com_fixedtime = Cvar_Get ("fixedtime", "0", CVAR_CHEAT);
-@@ -2796,7 +2819,12 @@ void Com_Init( char *commandLine ) {
+@@ -2796,7 +2819,15 @@ void Com_Init( char *commandLine ) {
  	com_gamename = Cvar_Get("com_gamename", GAMENAME_FOR_MASTER, CVAR_SERVERINFO | CVAR_INIT);
  	com_protocol = Cvar_Get("com_protocol", va("%i", PROTOCOL_VERSION), CVAR_SERVERINFO | CVAR_INIT);
  #ifdef LEGACY_PROTOCOL
 +#ifdef WEBOS_TV
-+	// OpenArena servers use protocol 71; the menus ask the master server for "protocol"
-+	com_legacyprotocol = Cvar_Get("com_legacyprotocol", "0", CVAR_INIT);
++	// OpenArena speaks protocol 71 over the old Quake 3 netchan everywhere:
++	// 0.8.8 servers, ioq3 servers set up for OpenArena (com_legacyprotocol 71)
++	// and OpenArena 0.8.8 clients. Same value as com_protocol, so ioq3 always
++	// uses the old netchan, as a client and when hosting.
++	com_legacyprotocol = Cvar_Get("com_legacyprotocol", "71", CVAR_INIT);
 +#else
  	com_legacyprotocol = Cvar_Get("com_legacyprotocol", va("%i", PROTOCOL_LEGACY_VERSION), CVAR_INIT);
 +#endif
