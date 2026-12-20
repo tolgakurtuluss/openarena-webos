@@ -4,11 +4,23 @@
 
 The package holds the [ioquake3](https://github.com/ioquake/ioq3) engine built for the TV's 32-bit ARM chip and OpenGL ES, plus the unchanged OpenArena 0.8.8 game data, so nothing else is needed.
 
-> Status: 0.1.2. Tested on a webOS 5 TV with a gamepad: menus, single player and the online server list work. 0.1.2 fixes joining online servers, which stopped at "Awaiting gamestate" in 0.1.0 and 0.1.1.
+![Online Capture the Flag match on an LG TV](docs/screenshots/online-ctf.png)
+
+*An online Capture the Flag match on a public server, captured on the TV.*
+
+> Status: 0.1.2 plays online. Tested on a webOS 5 TV with a gamepad: menus, single player against bots and online matches on public OpenArena servers all work. Other webOS versions pass the load check but haven't been played on yet, so reports are welcome.
+
+## Features
+
+- Online play on the regular OpenArena servers (protocol 71), with the in-game server list
+- Single player against bots, and LAN or online games hosted on the TV, which PC players on OpenArena 0.8.8 can join
+- Gamepad and TV remote support out of the box
+- Full OpenArena 0.8.8 data inside the package, unchanged, so pure servers accept you
+- Built for webOS 1.2 to 11 (32-bit ARM, OpenGL ES 2 or 3)
 
 ## Screenshots
 
-Photos of a real LG TV running the game.
+Photos of a real LG TV running the game, plus one capture from the TV itself.
 
 | | |
 |---|---|
@@ -16,8 +28,8 @@ Photos of a real LG TV running the game.
 | Main menu | Single player match with a gamepad |
 | ![Online server list](docs/screenshots/server-list.jpg) | ![End of match podium](docs/screenshots/podium.jpg) |
 | Online server list (118 servers) | End of match podium |
-| ![Loading a map](docs/screenshots/loading.jpg) | |
-| Loading Mini Arena | |
+| ![Loading a map](docs/screenshots/loading.jpg) | ![Online Capture the Flag match](docs/screenshots/online-ctf.png) |
+| Loading Mini Arena | Online CTF match, in-game menu |
 
 ## Install
 
