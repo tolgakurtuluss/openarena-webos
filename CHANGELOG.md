@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Each release now carries a Homebrew Channel manifest (`com.tk.openarena.manifest.json`), so the app can be listed in the Homebrew Channel. The listing file is in `docs/hbc/`.
+- No changes to the game itself.
+
 ## 0.1.2
 
 - Joining online servers really works now. 0.1.1 still stopped at "Awaiting gamestate" on servers that run a current ioquake3 set up for OpenArena: they use the old Quake 3 connection format for protocol 71 and the TV used the newer one. The TV now uses the old format everywhere, like the OpenArena 0.8.8 client.

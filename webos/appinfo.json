@@ -1,6 +1,6 @@
 {
   "id": "com.tk.openarena",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "vendor": "OpenArena webOS port",
   "type": "native",
   "main": "openarena",

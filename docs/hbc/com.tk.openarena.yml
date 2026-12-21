@@ -1,0 +1,27 @@
+title: OpenArena
+iconUri: https://raw.githubusercontent.com/tolgakurtuluss/openarena-webos/main/docs/hbc/icon160.png
+manifestUrl: https://github.com/tolgakurtuluss/openarena-webos/releases/latest/download/com.tk.openarena.manifest.json
+category: game
+pool: main
+description: |
+  [OpenArena](https://openarena.ws), the free Quake III-style arena shooter, running natively on LG webOS TVs.
+
+  * Online play on the regular public OpenArena servers, with the in-game server list
+  * Single player against bots, and games hosted on the TV that PC players on OpenArena 0.8.8 can join
+  * Gamepad and TV remote work out of the box
+  * Full OpenArena 0.8.8 game data inside the package, unchanged, so pure servers accept you
+
+  The package is about 400 MB, so check free space first. Built from ioquake3 for 32-bit ARM and OpenGL ES.
+  Played on webOS 5; the build passes a library check for webOS 1.2 to 11. Settings and logs are in the
+  app's `OpenArena` folder (`stdout.log`), and bug reports are welcome on GitHub.
+
+  Source and porting notes: https://github.com/tolgakurtuluss/openarena-webos
+screenshots:
+  - url: https://raw.githubusercontent.com/tolgakurtuluss/openarena-webos/main/docs/screenshots/online-ctf.png
+    caption: Online Capture the Flag match
+  - url: https://raw.githubusercontent.com/tolgakurtuluss/openarena-webos/main/docs/screenshots/main-menu.jpg
+    caption: Main menu
+  - url: https://raw.githubusercontent.com/tolgakurtuluss/openarena-webos/main/docs/screenshots/in-game.jpg
+    caption: Single player match
+  - url: https://raw.githubusercontent.com/tolgakurtuluss/openarena-webos/main/docs/screenshots/server-list.jpg
+    caption: Online server list

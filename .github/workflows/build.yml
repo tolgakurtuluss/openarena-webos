@@ -46,7 +46,8 @@ jobs:
             awk -v v="## $VER" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
             printf '\n### Which webOS releases can load this build\n\nChecked against library lists from real LG firmware images. "Loads" means every library and function the game needs is there; it is not a play test.\n\n' >> notes.md
             cat compat.md >> notes.md
-            gh release create "v$VER" dist/*.ipk --title "v$VER" --notes-file notes.md
+            python3 scripts/make-manifest.py dist/*.ipk dist/com.tk.openarena.manifest.json
+            gh release create "v$VER" dist/*.ipk dist/com.tk.openarena.manifest.json --title "v$VER" --notes-file notes.md
           fi
         env:
           GH_TOKEN: ${{ github.token }}
